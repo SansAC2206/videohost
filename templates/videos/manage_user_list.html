@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Пользователи — VideoHost{% endblock %}
+
+{% block content %}
+<div class="vh-page-head d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h2 fw-bold mb-1">Пользователи</h1>
+    <p class="text-secondary mb-0">
+      {% if q %}
+        Найдено по запросу «{{ q }}»: <span class="text-light fw-semibold">{{ total_count|intcomma }}</span>
+      {% else %}
+        Всего зарегистрировано: <span class="text-light fw-semibold">{{ total_count|intcomma }}</span>
+      {% endif %}
+    </p>
+  </div>
+  <a href="{% url 'videos:manage' %}" class="btn btn-outline-light btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>К модерации видео
+  </a>
+</div>
+
+<div class="vh-panel mb-4">
+  <form method="get" action="{% url 'videos:manage_users' %}" class="row g-2 g-md-3 align-items-center" role="search">
+    <div class="col-12 col-md-8 col-lg-9">
+      <label for="id_q" class="visually-hidden">Поиск по пользователям</label>
+      <div class="input-group">
+        <span class="input-group-text vh-input-icon"><i class="bi bi-search"></i></span>
+        <input type="search" name="q" id="id_q" value="{{ q }}" class="form-control"
+               placeholder="Имя пользователя или email…" maxlength="200" autocomplete="off">
+        <button type="submit" class="btn btn-primary vh-btn-accent px-3">
+          <i class="bi bi-search me-1 d-none d-sm-inline"></i>Найти
+        </button>
+      </div>
+    </div>
+    <div class="col-12 col-md-4 col-lg-3 text-md-end">
+      {% if q %}
+        <a href="{% url 'videos:manage_users' %}" class="btn btn-outline-light btn-sm w-100" title="Сбросить поиск">
+          <i class="bi bi-x-circle me-1"></i>Сбросить
+        </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+{% if users %}
+  <div class="card vh-card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle vh-table mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Пользователь</th>
+            <th scope="col">Роль</th>
+            <th scope="col" class="text-end">Видео</th>
+            <th scope="col">Регистрация</th>
+            <th scope="col" class="text-center">Staff</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-3">
+                  <span class="avatar rounded-circle d-inline-flex align-items-center justify-content-center fw-semibold text-white flex-shrink-0"
+                        style="width:40px;height:40px;background:linear-gradient(135deg, rgba(91,140,255,.75), rgba(155,108,255,.75));"
+                        aria-hidden="true">{{ u.username|slice:":1"|upper }}</span>
+                  <div>
+                    <div class="fw-semibold">{{ u.username }}</div>
+                    <div class="text-secondary small">
+                      {% if u.email %}{{ u.email }}{% else %}email не указан{% endif %}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                {% if u.is_admin_role %}
+                  <span class="badge rounded-pill vh-badge-admin">
+                    <i class="bi bi-shield-check me-1"></i>{{ u.display_role }}
+                  </span>
+                {% else %}
+                  <span class="badge rounded-pill text-bg-secondary">{{ u.display_role }}</span>
+                {% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                <i class="bi bi-camera-video me-1 text-secondary"></i>{{ u.videos_total|intcomma }}
+              </td>
+              <td class="text-secondary small text-nowrap">{{ u.date_joined|date:"d.m.Y" }}</td>
+              <td class="text-center">
+                {% if u.is_staff %}
+                  <i class="bi bi-check-circle-fill text-success" title="Staff"></i>
+                  <span class="visually-hidden">Да</span>
+                {% else %}
+                  <span class="text-secondary" title="Не staff">&mdash;</span>
+                  <span class="visually-hidden">Нет</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if is_paginated %}
+    <nav class="vh-pagination mt-4" aria-label="Навигация по страницам">
+      <ul class="pagination justify-content-center flex-wrap gap-1 mb-0">
+        <li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}">
+          <a class="page-link" href="{% if page_obj.has_previous %}{% querystring page=page_obj.previous_page_number %}{% else %}#{% endif %}"
+             aria-label="Предыдущая страница"><i class="bi bi-chevron-left"></i></a>
+        </li>
+        {% for num in paginator.page_range %}
+          {% if num == page_obj.number %}
+            <li class="page-item active" aria-current="page"><span class="page-link">{{ num }}</span></li>
+          {% elif num > page_obj.number|add:-3 and num < page_obj.number|add:3 %}
+            <li class="page-item"><a class="page-link" href="{% querystring page=num %}">{{ num }}</a></li>
+          {% elif num == 1 or num == paginator.num_pages %}
+            <li class="page-item"><a class="page-link" href="{% querystring page=num %}">{{ num }}</a></li>
+          {% endif %}
+        {% endfor %}
+        <li class="page-item{% if not page_obj.has_next %} disabled{% endif %}">
+          <a class="page-link" href="{% if page_obj.has_next %}{% querystring page=page_obj.next_page_number %}{% else %}#{% endif %}"
+             aria-label="Следующая страница"><i class="bi bi-chevron-right"></i></a>
+        </li>
+      </ul>
+      <p class="text-secondary small text-center mt-2 mb-0">Страница {{ page_obj.number }} из {{ paginator.num_pages }}</p>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="empty-state text-center">
+    <div class="empty-state-icon"><i class="bi bi-people"></i></div>
+    <h2 class="h4 fw-semibold mb-2">Пользователи не найдены</h2>
+    {% if q %}
+      <p class="text-secondary mb-4">
+        По запросу «{{ q }}» никого не нашлось. Попробуйте изменить запрос или сбросить поиск.
+      </p>
+      <a href="{% url 'videos:manage_users' %}" class="btn btn-outline-light px-4">
+        <i class="bi bi-arrow-counterclockwise me-2"></i>Показать всех пользователей
+      </a>
+    {% else %}
+      <p class="text-secondary mb-4">В системе пока нет зарегистрированных пользователей.</p>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

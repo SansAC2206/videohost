@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}{{ form_title }} — VideoHost{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-7">
+    <nav aria-label="Хлебные крошки" class="mb-3">
+      <ol class="breadcrumb vh-breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'videos:list' %}"><i class="bi bi-collection-play me-1"></i>Видео</a></li>
+        {% if is_edit and form.instance.pk %}
+          <li class="breadcrumb-item"><a href="{% url 'videos:detail' form.instance.pk %}">{{ form.instance.title|truncatechars:32 }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item active" aria-current="page">{{ form_title }}</li>
+      </ol>
+    </nav>
+
+    <div class="card vh-card vh-form-card">
+      <div class="card-body p-4 p-md-5">
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <div class="vh-icon-box">
+            <i class="bi {% if is_edit %}bi-pencil-square{% else %}bi-cloud-arrow-up{% endif %}"></i>
+          </div>
+          <div>
+            <h1 class="h4 fw-semibold mb-1">{{ form_title }}</h1>
+            <p class="text-secondary small mb-0">
+              {% if is_edit %}
+                Измените название, описание или обложку ролика
+              {% else %}
+                Выберите файл, добавьте название и обложку — видео сразу появится в каталоге
+              {% endif %}
+            </p>
+          </div>
+        </div>
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" novalidate
+              action="{% if is_edit %}{% url 'videos:update' form.instance.pk %}{% else %}{% url 'videos:create' %}{% endif %}">
+          {% csrf_token %}
+
+          {# ---------- Название ---------- #}
+          <div class="mb-4">
+            <label for="{{ form.title.id_for_label }}" class="form-label">
+              {{ form.title.label }} <span class="text-danger">*</span>
+            </label>
+            {{ form.title }}
+            {% for error in form.title.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+            <div class="form-text">Короткое и понятное название — до 200 символов.</div>
+          </div>
+
+          {# ---------- Видеофайл (drop-zone) ---------- #}
+          <div class="mb-4">
+            <label for="{{ form.file.id_for_label }}" class="form-label">{{ form.file.label }}</label>
+            <div class="drop-zone{% if form.file.errors %} drop-zone-invalid{% endif %}" data-drop-zone>
+              <div class="drop-zone-body">
+                <i class="bi bi-cloud-arrow-up drop-zone-icon"></i>
+                <div class="drop-zone-title">
+                  Перетащите файл сюда или <span class="vh-link">выберите на диске</span>
+                </div>
+                <div class="drop-zone-hint">
+                  Форматы: MP4, WebM, OGG, MOV, M4V, AVI, MKV &middot; максимальный размер — 500 МБ
+                </div>
+                <div class="drop-zone-file" data-drop-zone-file hidden></div>
+                {% if form.file.value and is_edit %}
+                  <div class="drop-zone-current">
+                    <i class="bi bi-file-earmark-play me-1"></i>Текущий файл: {{ form.file.value }}
+                  </div>
+                {% endif %}
+              </div>
+              <div class="drop-zone-input">{{ form.file }}</div>
+            </div>
+            {% for error in form.file.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+            <div class="form-text">
+              Допустимые форматы: MP4, WebM, OGG, MOV, M4V, AVI, MKV. Максимальный размер — 500 МБ.
+              {% if is_edit %}Оставьте поле пустым, чтобы сохранить текущий видеофайл.{% endif %}
+            </div>
+          </div>
+
+          {# ---------- Описание ---------- #}
+          <div class="mb-4">
+            <label for="{{ form.description.id_for_label }}" class="form-label">{{ form.description.label }}</label>
+            {{ form.description }}
+            {% for error in form.description.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+            <div class="form-text">Пара предложений о том, что происходит в ролике. Необязательно.</div>
+          </div>
+
+          {# ---------- Превью ---------- #}
+          <div class="mb-4">
+            <label for="{{ form.thumbnail.id_for_label }}" class="form-label">{{ form.thumbnail.label }}</label>
+            {{ form.thumbnail }}
+            {% for error in form.thumbnail.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+            <div class="form-text">
+              Изображение-обложка: JPG, PNG или WebP, размером не более 5 МБ.
+              Если обложку не загрузить, будет показана градиентная заглушка с первой буквой названия.
+            </div>
+          </div>
+
+          <hr class="my-4">
+
+          <div class="d-flex flex-wrap gap-2 justify-content-end">
+            {% if is_edit and form.instance.pk %}
+              <a href="{% url 'videos:detail' form.instance.pk %}" class="btn btn-outline-light px-4">Отмена</a>
+            {% else %}
+              <a href="{% url 'videos:list' %}" class="btn btn-outline-light px-4">Отмена</a>
+            {% endif %}
+            <button type="submit" class="btn btn-primary vh-btn-accent px-4">
+              <i class="bi {% if is_edit %}bi-check2-circle{% else %}bi-cloud-arrow-up{% endif %} me-2"></i>
+              {% if is_edit %}Сохранить{% else %}Загрузить{% endif %}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

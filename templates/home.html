@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}VideoHost — твой видеохостинг на Django{% endblock %}
+
+{% block content %}
+{# ------------------------- Hero ------------------------- #}
+<section class="vh-hero rounded-4 p-4 p-md-5 mb-5">
+  <div class="row align-items-center g-4">
+    <div class="col-12 col-lg-7">
+      <span class="badge rounded-pill vh-badge-soft mb-3">
+        <i class="bi bi-code-slash me-1"></i>Django · Bootstrap 5
+      </span>
+      <h1 class="display-5 fw-bold mb-3">
+        Твой видеохостинг <span class="vh-gradient-text">на Django</span>
+      </h1>
+      <p class="lead text-secondary mb-4">
+        Загружайте ролики, собирайте лайки и комментарии, ищите видео в каталоге —
+        а модерация следит за порядком. Полноценный видеохостинг на Django 5 и Bootstrap 5,
+        без внешних видеосервисов и лишних сложностей.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'videos:list' %}" class="btn btn-primary btn-lg vh-btn-accent px-4">
+          <i class="bi bi-collection-play me-2"></i>Смотреть видео
+        </a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'videos:create' %}" class="btn btn-outline-light btn-lg px-4">
+            <i class="bi bi-cloud-arrow-up me-2"></i>Загрузить видео
+          </a>
+        {% else %}
+          <a href="{% url 'accounts:register' %}" class="btn btn-outline-light btn-lg px-4">
+            <i class="bi bi-person-plus me-2"></i>Присоединиться
+          </a>
+          <a href="{% url 'accounts:login' %}" class="btn btn-outline-light btn-lg px-4">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Войти
+          </a>
+        {% endif %}
+      </div>
+      <div class="vh-hero-facts">
+        <span class="vh-hero-fact"><i class="bi bi-file-earmark-play"></i>MP4 · WebM · OGG</span>
+        <span class="vh-hero-fact"><i class="bi bi-hdd"></i>до 500 МБ</span>
+        <span class="vh-hero-fact"><i class="bi bi-shield-lock"></i>роли и модерация</span>
+      </div>
+    </div>
+    <div class="col-12 col-lg-5">
+      <div class="vh-hero-art rounded-4 d-flex align-items-center justify-content-center">
+        <i class="bi bi-play-btn vh-hero-icon" aria-hidden="true"></i>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ------------------------- Возможности ------------------------- #}
+<section class="mb-5">
+  <div class="text-center mb-4">
+    <span class="badge rounded-pill vh-badge-soft mb-2">
+      <i class="bi bi-grid-3x3-gap me-1"></i>Возможности
+    </span>
+    <h2 class="h3 fw-bold mb-2">Всё, что нужно видеохостингу</h2>
+    <p class="text-secondary mb-0">Загрузка, оценки, обсуждения, роли и модерация — из коробки.</p>
+  </div>
+  <div class="row g-3 g-md-4">
+    <div class="col-12 col-sm-6 col-lg-4">
+      <div class="vh-feature">
+        <div class="vh-feature-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+        <h3>Загрузка видео</h3>
+        <p>MP4, WebM, OGG и другие форматы: файл до 500 МБ и обложка-превью к нему.</p>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-4">
+      <div class="vh-feature">
+        <div class="vh-feature-icon"><i class="bi bi-hand-thumbs-up"></i></div>
+        <h3>Лайки и дизлайки</h3>
+        <p>Зрители оценивают ролик в один клик, а рейтинг виден в каталоге и на странице видео.</p>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-4">
+      <div class="vh-feature">
+        <div class="vh-feature-icon"><i class="bi bi-chat-dots"></i></div>
+        <h3>Комментарии</h3>
+        <p>Обсуждение прямо под видео: автор комментария или администратор может его удалить.</p>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-4">
+      <div class="vh-feature">
+        <div class="vh-feature-icon"><i class="bi bi-person-badge"></i></div>
+        <h3>Роли и права</h3>
+        <p>Гость, пользователь и администратор — у каждого свой набор доступных действий.</p>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-4">
+      <div class="vh-feature">
+        <div class="vh-feature-icon"><i class="bi bi-shield-lock"></i></div>
+        <h3>Модерация и блокировки</h3>
+        <p>Админ-панель со списком всех видео, причинами блокировок и быстрым поиском.</p>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-4">
+      <div class="vh-feature">
+        <div class="vh-feature-icon"><i class="bi bi-search"></i></div>
+        <h3>Поиск и сортировка</h3>
+        <p>Поиск по названию и описанию, сортировка по новизне, лайкам и просмотрам.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ------------------------- Как это работает ------------------------- #}
+<section class="mb-5">
+  <div class="text-center mb-4">
+    <span class="badge rounded-pill vh-badge-soft mb-2">
+      <i class="bi bi-signpost-split me-1"></i>Как это работает
+    </span>
+    <h2 class="h3 fw-bold mb-2">Три шага до первого видео</h2>
+    <p class="text-secondary mb-0">Никаких сложных настроек — всё занимает пару минут.</p>
+  </div>
+  <div class="row g-3 g-md-4">
+    <div class="col-12 col-md-4">
+      <div class="vh-step">
+        <span class="vh-step-num">1</span>
+        <h3>Зарегистрируйтесь</h3>
+        <p>Создайте аккаунт по имени пользователя и паролю и войдите в систему.</p>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="vh-step">
+        <span class="vh-step-num">2</span>
+        <h3>Загрузите видео</h3>
+        <p>Выберите файл, добавьте название, описание и обложку — ролик сразу в каталоге.</p>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="vh-step">
+        <span class="vh-step-num">3</span>
+        <h3>Общайтесь</h3>
+        <p>Смотрите ролики, ставьте оценки, комментируйте и делитесь ссылками.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ------------------------- Роли в системе ------------------------- #}
+<section class="mb-5">
+  <div class="text-center mb-4">
+    <span class="badge rounded-pill vh-badge-soft mb-2">
+      <i class="bi bi-people me-1"></i>Роли в системе
+    </span>
+    <h2 class="h3 fw-bold mb-2">Кто что может</h2>
+    <p class="text-secondary mb-0">Права зависят от роли: от просмотра до полного управления контентом.</p>
+  </div>
+  <div class="row g-3 g-md-4">
+    <div class="col-12 col-md-4">
+      <div class="vh-role-card vh-role-guest">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="vh-icon-box"><i class="bi bi-eye"></i></div>
+          <h3 class="h5 fw-semibold mb-0">Гость</h3>
+        </div>
+        <ul class="vh-role-list">
+          <li><i class="bi bi-check2"></i>Смотрит видео в каталоге</li>
+          <li><i class="bi bi-check2"></i>Читает комментарии</li>
+          <li><i class="bi bi-check2"></i>Загружать и оценивать видео нельзя</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="vh-role-card vh-role-user">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="vh-icon-box"><i class="bi bi-person"></i></div>
+          <h3 class="h5 fw-semibold mb-0">Пользователь</h3>
+        </div>
+        <ul class="vh-role-list">
+          <li><i class="bi bi-check2"></i>Загружает и редактирует свои видео</li>
+          <li><i class="bi bi-check2"></i>Ставит лайки и дизлайки</li>
+          <li><i class="bi bi-check2"></i>Комментирует ролики</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="vh-role-card vh-role-admin">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="vh-icon-box"><i class="bi bi-shield-lock"></i></div>
+          <h3 class="h5 fw-semibold mb-0">Администратор</h3>
+        </div>
+        <ul class="vh-role-list">
+          <li><i class="bi bi-check2"></i>Управляет всеми видео</li>
+          <li><i class="bi bi-check2"></i>Блокирует нарушения с указанием причины</li>
+          <li><i class="bi bi-check2"></i>Видит список пользователей и их роли</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ------------------------- Финальный CTA ------------------------- #}
+<section class="vh-cta">
+  <span class="badge rounded-pill vh-badge-soft mb-3">
+    <i class="bi bi-rocket-takeoff me-1"></i>Готовы начать?
+  </span>
+  <h2 class="h3 fw-bold mb-2">Загрузите первое видео уже сегодня</h2>
+  <p class="text-secondary mb-4 mx-auto" style="max-width: 560px;">
+    Создайте аккаунт, чтобы загружать ролики, оценивать чужие работы и участвовать в обсуждениях.
+  </p>
+  <div class="d-flex flex-wrap justify-content-center gap-2">
+    {% if user.is_authenticated %}
+      <a href="{% url 'videos:create' %}" class="btn btn-primary btn-lg vh-btn-accent px-4">
+        <i class="bi bi-cloud-arrow-up me-2"></i>Загрузить видео
+      </a>
+      <a href="{% url 'videos:my' %}" class="btn btn-outline-light btn-lg px-4">
+        <i class="bi bi-person-video3 me-2"></i>Мои видео
+      </a>
+    {% else %}
+      <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-lg vh-btn-accent px-4">
+        <i class="bi bi-person-plus me-2"></i>Присоединиться
+      </a>
+      <a href="{% url 'videos:list' %}" class="btn btn-outline-light btn-lg px-4">
+        <i class="bi bi-collection-play me-2"></i>Смотреть видео
+      </a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

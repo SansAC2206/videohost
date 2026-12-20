@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Вход — VideoHost{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center vh-auth-row">
+  <div class="col-12 col-md-9 col-lg-7 col-xl-5">
+    <div class="card vh-card vh-auth-card shadow-lg">
+      <div class="card-body p-4 p-md-5">
+        <div class="text-center mb-4">
+          <div class="vh-icon-box mx-auto mb-3"><i class="bi bi-box-arrow-in-right"></i></div>
+          <h1 class="h4 fw-semibold mb-1">Вход в аккаунт</h1>
+          <p class="text-secondary small mb-0">Введите свои данные, чтобы продолжить</p>
+        </div>
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'accounts:login' %}" novalidate>
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-3">
+              <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+              {{ field }}
+              {% for error in field.errors %}
+                <div class="invalid-feedback d-block">{{ error }}</div>
+              {% endfor %}
+              {% if field.help_text %}
+                <div class="form-text">{{ field.help_text|safe }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+          <input type="hidden" name="next" value="{{ next|default:'' }}">
+          <button type="submit" class="btn btn-primary w-100 py-2 mt-2 vh-btn-accent">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Войти
+          </button>
+        </form>
+
+        <hr class="my-4">
+        <p class="text-center text-secondary small mb-0">
+          Нет аккаунта?
+          <a href="{% url 'accounts:register' %}" class="vh-link">Зарегистрироваться</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

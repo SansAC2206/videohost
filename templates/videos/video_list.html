@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Видео — VideoHost{% endblock %}
+
+{% block content %}
+<div class="vh-page-head d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h2 fw-bold mb-1">Видео</h1>
+    <p class="text-secondary mb-0">
+      {% if q %}
+        Найдено по запросу «{{ q }}»: <span class="text-light fw-semibold">{{ total_count|intcomma }}</span>
+      {% else %}
+        Всего роликов на сайте: <span class="text-light fw-semibold">{{ total_count|intcomma }}</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    {% if user.is_authenticated %}
+      <a href="{% url 'videos:create' %}" class="btn btn-primary vh-btn-accent">
+        <i class="bi bi-cloud-arrow-up me-2"></i>Загрузить видео
+      </a>
+    {% endif %}
+    {% if user.is_admin_role %}
+      <a href="{% url 'videos:manage' %}" class="btn btn-outline-light btn-sm vh-manage-link">
+        <i class="bi bi-shield-lock me-1"></i>Модерация видео →
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="vh-panel mb-4">
+  <form method="get" action="{% url 'videos:list' %}" class="row g-2 g-md-3 align-items-center" role="search">
+    <div class="col-12 col-md-6 col-lg-7">
+      <label for="id_q" class="visually-hidden">Поиск по видео</label>
+      <div class="input-group">
+        <span class="input-group-text vh-input-icon"><i class="bi bi-search"></i></span>
+        <input type="search" name="q" id="id_q" value="{{ q }}" class="form-control"
+               placeholder="Название или описание видео…" maxlength="200" autocomplete="off">
+        <button type="submit" class="btn btn-primary vh-btn-accent px-3">
+          <i class="bi bi-search me-1 d-none d-sm-inline"></i>Найти
+        </button>
+      </div>
+    </div>
+    <div class="col-8 col-md-4 col-lg-3">
+      <label for="id_sort" class="visually-hidden">Сортировка</label>
+      <select name="sort" id="id_sort" class="form-select" data-autosubmit>
+        {% for value, label in sort_options.items %}
+          <option value="{{ value }}"{% if value == sort %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-4 col-md-2 col-lg-2 text-md-end">
+      {% if q or sort != 'new' %}
+        <a href="{% url 'videos:list' %}" class="btn btn-outline-light btn-sm w-100" title="Сбросить фильтры">
+          <i class="bi bi-x-circle me-1"></i>Сброс
+        </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+{% if videos %}
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+    {% for video in videos %}
+      <div class="col vh-reveal">
+        {% include "videos/includes/video_card.html" with video=video %}
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if is_paginated %}
+    <nav class="vh-pagination mt-4" aria-label="Навигация по страницам">
+      <ul class="pagination justify-content-center flex-wrap gap-1 mb-0">
+        <li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}">
+          <a class="page-link" href="{% if page_obj.has_previous %}{% querystring page=page_obj.previous_page_number %}{% else %}#{% endif %}"
+             aria-label="Предыдущая страница">
+            <i class="bi bi-chevron-left"></i>
+          </a>
+        </li>
+        {% for num in paginator.page_range %}
+          {% if num == page_obj.number %}
+            <li class="page-item active" aria-current="page"><span class="page-link">{{ num }}</span></li>
+          {% elif num > page_obj.number|add:-3 and num < page_obj.number|add:3 %}
+            <li class="page-item"><a class="page-link" href="{% querystring page=num %}">{{ num }}</a></li>
+          {% elif num == 1 or num == paginator.num_pages %}
+            <li class="page-item"><a class="page-link" href="{% querystring page=num %}">{{ num }}</a></li>
+          {% elif num == 2 or num == paginator.num_pages|add:-1 %}
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+          {% endif %}
+        {% endfor %}
+        <li class="page-item{% if not page_obj.has_next %} disabled{% endif %}">
+          <a class="page-link" href="{% if page_obj.has_next %}{% querystring page=page_obj.next_page_number %}{% else %}#{% endif %}"
+             aria-label="Следующая страница">
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+      </ul>
+      <p class="text-secondary small text-center mt-2 mb-0">
+        Страница {{ page_obj.number }} из {{ paginator.num_pages }}
+      </p>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="empty-state text-center">
+    <div class="empty-state-icon"><i class="bi bi-camera-video-off"></i></div>
+    <h2 class="h4 fw-semibold mb-2">Пока нет видео</h2>
+    {% if q %}
+      <p class="text-secondary mb-4">
+        По запросу «{{ q }}» ничего не нашлось. Попробуйте изменить формулировку или сбросить фильтры.
+      </p>
+      <a href="{% url 'videos:list' %}" class="btn btn-outline-light px-4">
+        <i class="bi bi-arrow-counterclockwise me-2"></i>Показать все видео
+      </a>
+    {% else %}
+      <p class="text-secondary mb-4">
+        Здесь появится первое загруженное видео. Это быстро — выберите файл и добавьте название.
+      </p>
+      {% if user.is_authenticated %}
+        <a href="{% url 'videos:create' %}" class="btn btn-primary btn-lg vh-btn-accent px-4">
+          <i class="bi bi-cloud-arrow-up me-2"></i>Загрузить первое видео
+        </a>
+      {% else %}
+        <a href="{% url 'accounts:login' %}?next={% url 'videos:create' %}" class="btn btn-primary btn-lg vh-btn-accent px-4">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Войти
+        </a>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

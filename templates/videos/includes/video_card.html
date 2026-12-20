@@ -1,0 +1,37 @@
+{% load humanize %}
+{# Карточка видео для сетки. Контекст: video #}
+<article class="video-card h-100">
+  <a class="video-card-link" href="{% url 'videos:detail' video.pk %}" title="{{ video.title }}">
+    <div class="video-thumb">
+      {% if video.thumbnail %}
+        <img src="{{ video.thumbnail.url }}" alt="{{ video.title }}" loading="lazy">
+      {% else %}
+        <span class="video-thumb-fallback" aria-hidden="true">
+          <span class="video-thumb-letter">{{ video.title|slice:":1"|upper }}</span>
+        </span>
+      {% endif %}
+      <span class="video-thumb-play" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
+      {% if video.is_blocked %}
+        <span class="badge vh-badge-blocked video-thumb-status">
+          <i class="bi bi-slash-circle me-1"></i>Заблокировано
+        </span>
+      {% endif %}
+      <span class="video-thumb-views">
+        <i class="bi bi-eye-fill me-1"></i>{{ video.views_count|intcomma }}
+      </span>
+    </div>
+
+    <div class="video-body">
+      <h3 class="video-title line-clamp-2">{{ video.title }}</h3>
+      <div class="video-sub">
+        <span class="video-author"><i class="bi bi-person-circle me-1"></i>{{ video.author.username }}</span>
+        <span class="video-date"><i class="bi bi-clock me-1"></i>{{ video.created_at|naturaltime }}</span>
+      </div>
+      <div class="video-stats">
+        <span class="video-stat" title="Лайки"><i class="bi bi-hand-thumbs-up-fill me-1"></i>{{ video.likes_count }}</span>
+        <span class="video-stat" title="Дизлайки"><i class="bi bi-hand-thumbs-down-fill me-1"></i>{{ video.dislikes_count }}</span>
+        <span class="video-stat" title="Комментарии"><i class="bi bi-chat-dots-fill me-1"></i>{{ video.comments_count }}</span>
+      </div>
+    </div>
+  </a>
+</article>

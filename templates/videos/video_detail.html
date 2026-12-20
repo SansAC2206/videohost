@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}{{ video.title }} — VideoHost{% endblock %}
+
+{% block content %}
+<nav aria-label="Хлебные крошки" class="mb-3">
+  <ol class="breadcrumb vh-breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'videos:list' %}"><i class="bi bi-collection-play me-1"></i>Видео</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ video.title|truncatechars:52 }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  {# ------------------------- Левая колонка ------------------------- #}
+  <div class="col-12 col-lg-8">
+    <div class="vh-player-wrap">
+      {% if video.file %}
+        <div class="ratio ratio-16x9 vh-player">
+          <video controls preload="metadata" playsinline
+                 class="vh-player-video"
+                 {% if video.thumbnail %}poster="{{ video.thumbnail.url }}"{% endif %}>
+            <source src="{{ video.file.url }}">
+            Ваш браузер не поддерживает воспроизведение видео.
+            <a href="{{ video.file.url }}" class="vh-link">Скачать файл</a>
+          </video>
+        </div>
+      {% else %}
+        <div class="ratio ratio-16x9 vh-player vh-player-empty">
+          <div class="vh-player-placeholder">
+            <i class="bi bi-camera-video-off vh-player-placeholder-icon"></i>
+            <span class="vh-player-placeholder-title">Видеофайл не загружен</span>
+            <span class="text-secondary small">Автор ещё не прикрепил файл к этому ролику</span>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="vh-detail-head mt-4">
+      <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+        <h1 class="h3 fw-bold mb-2 vh-detail-title">{{ video.title }}</h1>
+        {% if video.is_blocked %}
+          <span class="badge vh-badge-blocked fs-6"><i class="bi bi-slash-circle me-1"></i>Заблокировано</span>
+        {% else %}
+          <span class="badge vh-badge-published fs-6"><i class="bi bi-check-circle me-1"></i>Опубликовано</span>
+        {% endif %}
+      </div>
+
+      <div class="vh-detail-meta text-secondary small">
+        <span class="vh-meta-item">
+          <span class="avatar avatar-xs me-1">{{ video.author.username|slice:":1"|upper }}</span>
+          {{ video.author.username }}
+        </span>
+        <span class="vh-meta-item"><i class="bi bi-calendar3 me-1"></i>{{ video.created_at|date:"d.m.Y H:i" }}</span>
+        <span class="vh-meta-item"><i class="bi bi-eye me-1"></i>{{ video.views_count|intcomma }} просмотров</span>
+        <span class="vh-meta-item"><i class="bi bi-clock-history me-1"></i>{{ video.created_at|naturaltime }}</span>
+      </div>
+    </div>
+
+    {% if video.is_blocked %}
+      <div class="alert alert-warning vh-block-alert d-flex gap-3 mt-3" role="alert">
+        <i class="bi bi-exclamation-triangle-fill fs-4 vh-block-alert-icon"></i>
+        <div class="flex-grow-1">
+          <h2 class="h6 fw-semibold mb-1">Видео заблокировано администратором</h2>
+          <p class="mb-1 small">
+            <strong>Причина:</strong>
+            {% if video.block_reason %}{{ video.block_reason }}{% else %}не указана{% endif %}
+          </p>
+          <p class="mb-0 small">
+            {% if video.blocked_at %}
+              <i class="bi bi-calendar-x me-1"></i>Заблокировано {{ video.blocked_at|date:"d.m.Y H:i" }}
+              ({{ video.blocked_at|naturaltime }})
+            {% else %}
+              Дата блокировки не зафиксирована
+            {% endif %}
+            {% if video.blocked_by %} &middot; модератор: {{ video.blocked_by.username }}{% endif %}
+          </p>
+          {% if user.is_authenticated and user.is_admin_role %}
+            <form method="post" action="{% url 'videos:unblock' video.pk %}" class="mt-3">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="btn btn-warning btn-sm">
+                <i class="bi bi-unlock me-1"></i>Разблокировать видео
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+    {# ------------------------- Лайки / дизлайки ------------------------- #}
+    <div class="like-box mt-3" id="like-box">
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'videos:like' video.pk %}" class="like-form">
+          {% csrf_token %}
+          <input type="hidden" name="value" value="1">
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button type="submit"
+                  class="btn like-btn {% if user_like == 1 %}btn-primary vh-btn-accent{% else %}btn-outline-light{% endif %}"
+                  data-like-button="1" aria-pressed="{% if user_like == 1 %}true{% else %}false{% endif %}"
+                  title="Нравится">
+            <i class="bi bi-hand-thumbs-up{% if user_like == 1 %}-fill{% endif %} me-2"></i>
+            <span id="like-count">{{ video.likes_count }}</span>
+          </button>
+        </form>
+        <form method="post" action="{% url 'videos:like' video.pk %}" class="like-form">
+          {% csrf_token %}
+          <input type="hidden" name="value" value="-1">
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button type="submit"
+                  class="btn like-btn {% if user_like == -1 %}btn-primary vh-btn-accent{% else %}btn-outline-light{% endif %}"
+                  data-like-button="-1" aria-pressed="{% if user_like == -1 %}true{% else %}false{% endif %}"
+                  title="Не нравится">
+            <i class="bi bi-hand-thumbs-down{% if user_like == -1 %}-fill{% endif %} me-2"></i>
+            <span id="dislike-count">{{ video.dislikes_count }}</span>
+          </button>
+        </form>
+        <span class="like-hint text-secondary small">
+          {% if user_like == 1 %}Вам понравилось — нажмите ещё раз, чтобы снять оценку
+          {% elif user_like == -1 %}Оценка «не нравится» — нажмите ещё раз, чтобы снять
+          {% else %}Оцените видео: это поможет другим зрителям{% endif %}
+        </span>
+      {% else %}
+        <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}" class="btn btn-primary vh-btn-accent">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Войти, чтобы оценить
+        </a>
+        <span class="like-readonly text-secondary" title="Лайки">
+          <i class="bi bi-hand-thumbs-up-fill me-1"></i><span id="like-count">{{ video.likes_count }}</span>
+        </span>
+        <span class="like-readonly text-secondary" title="Дизлайки">
+          <i class="bi bi-hand-thumbs-down-fill me-1"></i><span id="dislike-count">{{ video.dislikes_count }}</span>
+        </span>
+      {% endif %}
+    </div>
+
+    {# ------------------------- Описание ------------------------- #}
+    {% if video.description %}
+      <div class="card vh-card vh-description-card mt-4">
+        <div class="card-body">
+          <h2 class="h6 fw-semibold text-uppercase text-secondary mb-2">
+            <i class="bi bi-card-text me-1"></i>Описание
+          </h2>
+          <p class="mb-0 vh-description">{{ video.description|linebreaksbr }}</p>
+        </div>
+      </div>
+    {% endif %}
+
+    {# ------------------------- Комментарии ------------------------- #}
+    <section id="comments" class="vh-comments mt-4">
+      <h2 class="h5 fw-semibold mb-3">
+        <i class="bi bi-chat-dots me-1"></i>Комментарии ({{ comments|length }})
+      </h2>
+
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'videos:add_comment' video.pk %}" class="comment-form mb-4" novalidate>
+          {% csrf_token %}
+          <div class="d-flex gap-3">
+            <span class="avatar d-none d-sm-flex">{{ user.username|slice:":1"|upper }}</span>
+            <div class="flex-grow-1">
+              <label for="{{ comment_form.text.id_for_label }}" class="visually-hidden">Текст комментария</label>
+              {{ comment_form.text }}
+              {% for error in comment_form.text.errors %}
+                <div class="invalid-feedback d-block">{{ error }}</div>
+              {% endfor %}
+              <div class="d-flex justify-content-between align-items-center mt-2">
+                <span class="text-secondary small">До 2000 символов</span>
+                <button type="submit" class="btn btn-primary vh-btn-accent">
+                  <i class="bi bi-send me-2"></i>Отправить
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+      {% else %}
+        <div class="vh-login-prompt mb-4">
+          <i class="bi bi-chat-square-text me-2"></i>
+          <span>
+            <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}" class="vh-link">Войдите</a>
+            или
+            <a href="{% url 'accounts:register' %}?next={{ request.path|urlencode }}" class="vh-link">зарегистрируйтесь</a>,
+            чтобы оставить комментарий.
+          </span>
+        </div>
+      {% endif %}
+
+      {% if comments %}
+        <div class="comment-list">
+          {% for comment in comments %}
+            <article class="comment" id="comment-{{ comment.pk }}">
+              <span class="avatar">{{ comment.author.username|slice:":1"|upper }}</span>
+              <div class="comment-body">
+                <div class="comment-head">
+                  <span class="comment-author">{{ comment.author.username }}</span>
+                  {% if comment.author.is_admin_role %}
+                    <span class="badge rounded-pill vh-badge-admin">Администратор</span>
+                  {% endif %}
+                  {% if comment.author_id == video.author_id %}
+                    <span class="badge rounded-pill vh-badge-user">Автор видео</span>
+                  {% endif %}
+                  <span class="comment-date text-secondary small" title="{{ comment.created_at|date:"d.m.Y H:i" }}">
+                    {{ comment.created_at|naturaltime }}
+                  </span>
+                </div>
+                <div class="comment-text">{{ comment.text|linebreaksbr }}</div>
+                {% if user.is_authenticated %}
+                  {% if user.is_admin_role or comment.author_id == user.pk %}
+                    <form method="post" action="{% url 'videos:delete_comment' comment.pk %}"
+                          class="comment-delete" data-confirm="Удалить комментарий?">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-link vh-link-danger">
+                        <i class="bi bi-trash me-1"></i>Удалить
+                      </button>
+                    </form>
+                  {% endif %}
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state empty-state-sm text-center">
+          <div class="empty-state-icon"><i class="bi bi-chat-left-text"></i></div>
+          <p class="text-secondary mb-0">Комментариев пока нет. Будьте первым, кто выскажется о видео.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  {# ------------------------- Правая колонка ------------------------- #}
+  <div class="col-12 col-lg-4">
+    <aside class="vh-side">
+      <div class="card vh-card mb-3">
+        <div class="card-body">
+          <h2 class="h6 fw-semibold text-uppercase text-secondary mb-3">Автор</h2>
+          <div class="d-flex align-items-center gap-3">
+            <span class="avatar avatar-lg">{{ video.author.username|slice:":1"|upper }}</span>
+            <div class="min-w-0">
+              <div class="fw-semibold text-truncate">{{ video.author.username }}</div>
+              <span class="badge rounded-pill {% if video.author.is_admin_role %}vh-badge-admin{% else %}vh-badge-user{% endif %}">
+                {{ video.author.display_role }}
+              </span>
+            </div>
+          </div>
+          {% if video.author.bio %}
+            <p class="text-secondary small mt-3 mb-0">{{ video.author.bio }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card vh-card mb-3">
+        <div class="card-body">
+          <h2 class="h6 fw-semibold text-uppercase text-secondary mb-3">Статистика</h2>
+          <ul class="list-unstyled vh-stats-list mb-0">
+            <li>
+              <span><i class="bi bi-eye me-2"></i>Просмотры</span>
+              <strong>{{ video.views_count|intcomma }}</strong>
+            </li>
+            <li>
+              <span><i class="bi bi-hand-thumbs-up me-2"></i>Лайки</span>
+              <strong id="stat-likes">{{ video.likes_count }}</strong>
+            </li>
+            <li>
+              <span><i class="bi bi-hand-thumbs-down me-2"></i>Дизлайки</span>
+              <strong id="stat-dislikes">{{ video.dislikes_count }}</strong>
+            </li>
+            <li>
+              <span><i class="bi bi-chat-dots me-2"></i>Комментарии</span>
+              <strong>{{ comments|length }}</strong>
+            </li>
+          </ul>
+
+          <div class="mt-3">
+            <div class="d-flex justify-content-between small text-secondary mb-1">
+              <span>Рейтинг</span>
+              <span>{{ video.rating }}%</span>
+            </div>
+            <div class="progress vh-progress" role="progressbar" aria-label="Рейтинг видео"
+                 aria-valuenow="{{ video.rating }}" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-bar vh-progress-bar" style="width: {{ video.rating }}%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% if can_manage %}
+        <div class="card vh-card mb-3">
+          <div class="card-body">
+            <h2 class="h6 fw-semibold text-uppercase text-secondary mb-3">Управление</h2>
+            <div class="d-grid gap-2">
+              <a href="{% url 'videos:update' video.pk %}" class="btn btn-outline-light">
+                <i class="bi bi-pencil me-2"></i>Редактировать
+              </a>
+              <a href="{% url 'videos:delete' video.pk %}" class="btn btn-outline-danger">
+                <i class="bi bi-trash me-2"></i>Удалить
+              </a>
+            </div>
+            {% if is_author %}
+              <p class="text-secondary small mt-3 mb-0">
+                <i class="bi bi-info-circle me-1"></i>Вы автор этого видео.
+              </p>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="card vh-card vh-side-hint">
+        <div class="card-body">
+          <a href="{% url 'videos:list' %}" class="btn btn-outline-light w-100">
+            <i class="bi bi-arrow-left me-2"></i>Ко всем видео
+          </a>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
